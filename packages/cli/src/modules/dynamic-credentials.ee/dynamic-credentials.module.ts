@@ -30,11 +30,16 @@ export class DynamicCredentialsModule implements ModuleInterface {
 
 		// Register the credential resolution provider with CredentialsHelper
 		const { DynamicCredentialsProxy } = await import('../../credentials/dynamic-credentials-proxy');
+		const { SYSTEM_RESOLVER_ID } = await import('./constants');
 		const credentialsProxy = Container.get(DynamicCredentialsProxy);
 		const dynamicCredentialService = Container.get(DynamicCredentialService);
 		const dynamicCredentialStorageService = Container.get(DynamicCredentialStorageService);
 		credentialsProxy.setResolverProvider(dynamicCredentialService);
 		credentialsProxy.setStorageProvider(dynamicCredentialStorageService);
+		// Set on both leaders and followers — the seeder above guarantees the row exists
+		// in shared DB on the leader; followers reuse the same well-known id so the
+		// implicit fallback works on every instance.
+		credentialsProxy.setSystemResolverId(SYSTEM_RESOLVER_ID);
 	}
 
 	async entities() {
