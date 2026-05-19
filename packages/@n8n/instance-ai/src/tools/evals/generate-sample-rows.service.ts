@@ -7,8 +7,8 @@ import { createEvalAgent, extractText, HAIKU_MODEL } from '../../utils/eval-agen
 const FACET_COUNT = 5;
 const DEFAULT_ROW_COUNT = 25;
 const SYSTEM_PROMPT_MAX_CHARS = 2000;
-const REAL_EXAMPLES_MAX_COUNT = 5;
-const REAL_EXAMPLE_VALUE_MAX_CHARS = 200;
+const REAL_EXAMPLES_MAX_COUNT = 10;
+const REAL_EXAMPLE_VALUE_MAX_CHARS = 300;
 
 export interface SampleRowFacet {
 	length: string;
