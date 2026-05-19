@@ -51,7 +51,9 @@ export class DynamicCredentialsProxy
 	 * `settings.credentialResolverId` override if present, otherwise the system
 	 * resolver id (undefined until the dynamic-credentials module registers it).
 	 */
-	getEffectiveResolverId(settings: IWorkflowSettings | undefined): string | undefined {
+	getEffectiveResolverId(
+		settings: Pick<IWorkflowSettings, 'credentialResolverId'> | undefined,
+	): string | undefined {
 		return settings?.credentialResolverId ?? this.systemResolverId;
 	}
 
