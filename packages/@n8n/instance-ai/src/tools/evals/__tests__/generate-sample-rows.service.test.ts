@@ -83,6 +83,30 @@ describe('generateSampleRows', () => {
 		});
 		expect(rows).toEqual([{ input: '', expected_output: '' }]);
 	});
+
+	it('returns [] when requested rowCount is zero', async () => {
+		const generate = jest.fn();
+		mockCreateEvalAgent.mockReturnValue({ generate } as unknown as ReturnType<
+			typeof createEvalAgent
+		>);
+		const rows = await generateSampleRows({
+			workflow: WF,
+			columns: ['input'],
+			rowCount: 0,
+		});
+		expect(rows).toEqual([]);
+		expect(generate).not.toHaveBeenCalled();
+	});
+
+	it('clamps merged rows when batches return more than requested', async () => {
+		setupAgentMock(JSON.stringify([{ input: 'a' }, { input: 'b' }]));
+		const rows = await generateSampleRows({
+			workflow: WF,
+			columns: ['input'],
+			rowCount: 3,
+		});
+		expect(rows).toHaveLength(3);
+	});
 });
 
 describe('distributeRowCount', () => {
@@ -272,9 +296,9 @@ describe('runBatch', () => {
 			expect(promptText).not.toContain('unrelated');
 		});
 
-		it('caps the example list at 5 entries', async () => {
+		it('caps the example list at 10 entries', async () => {
 			setupAgentMock(JSON.stringify([]));
-			const examples = Array.from({ length: 8 }, (_, i) => ({ user_query: `q${i}` }));
+			const examples = Array.from({ length: 13 }, (_, i) => ({ user_query: `q${i}` }));
 			await runBatch({
 				facet: BATCH_FACET,
 				rowCount: 1,
@@ -284,12 +308,12 @@ describe('runBatch', () => {
 			});
 			const promptText = capturePrompt();
 			expect(promptText).toContain('q0');
-			expect(promptText).toContain('q4');
-			expect(promptText).not.toContain('q5');
-			expect(promptText).not.toContain('q7');
+			expect(promptText).toContain('q9');
+			expect(promptText).not.toContain('q10');
+			expect(promptText).not.toContain('q12');
 		});
 
-		it('truncates values longer than 200 characters with an ellipsis', async () => {
+		it('truncates values longer than 300 characters with an ellipsis', async () => {
 			setupAgentMock(JSON.stringify([]));
 			const longValue = 'x'.repeat(500);
 			await runBatch({
@@ -300,8 +324,8 @@ describe('runBatch', () => {
 				realExamples: [{ user_query: longValue }],
 			});
 			const promptText = capturePrompt();
-			expect(promptText).toMatch(/x{200}…/);
-			expect(promptText).not.toMatch(/x{201}/);
+			expect(promptText).toMatch(/x{300}…/);
+			expect(promptText).not.toMatch(/x{301}/);
 		});
 	});
 });
