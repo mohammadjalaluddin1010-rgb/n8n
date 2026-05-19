@@ -99,8 +99,10 @@ function expectedColumnsFromMetricNodes(nodes: WorkflowNode[]): string[] {
 			if (!nodeTypeEndsWith(node, 'evaluation') || readOperation(node) !== 'setMetrics') return [];
 			const parameters = node.parameters;
 			if (!isRecord(parameters)) return [];
-			const expectedRaw = parameters.expectedAnswer;
-			return typeof expectedRaw === 'string' ? extractJsonColumnRefs(expectedRaw) : [];
+			const expectedRawValues = [parameters.expectedAnswer, parameters.expectedTools];
+			return expectedRawValues.flatMap((expectedRaw) =>
+				typeof expectedRaw === 'string' ? extractJsonColumnRefs(expectedRaw) : [],
+			);
 		}),
 	);
 }

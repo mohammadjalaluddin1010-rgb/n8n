@@ -68,6 +68,43 @@ const buildWorkflow = (): WorkflowJSON =>
 		settings: {},
 	}) as unknown as WorkflowJSON;
 
+const buildWorkflowWithEvalAndProductionParents = (): WorkflowJSON =>
+	({
+		name: 't',
+		nodes: [
+			{
+				name: 'Eval Trigger',
+				type: 'n8n-nodes-base.evaluationTrigger',
+				typeVersion: 1,
+				parameters: {},
+				position: [0, -200],
+				id: 'eval',
+			},
+			{
+				name: 'Eval Production Adapter',
+				type: 'n8n-nodes-base.set',
+				typeVersion: 3.4,
+				parameters: {},
+				position: [0, 0],
+				id: 'adapter',
+			},
+			{
+				name: 'Agent',
+				type: '@n8n/n8n-nodes-langchain.agent',
+				typeVersion: 1,
+				parameters: {},
+				position: [200, 0],
+				id: 'a',
+			},
+		],
+		connections: {
+			'Eval Trigger': { main: [[{ node: 'Agent', type: 'main', index: 0 }]] },
+			'Eval Production Adapter': { main: [[{ node: 'Agent', type: 'main', index: 0 }]] },
+		},
+		pinData: {},
+		settings: {},
+	}) as unknown as WorkflowJSON;
+
 describe('extractRowsFromExecutionHistory', () => {
 	it('returns 0 rows when the workflow has no executions', async () => {
 		const ctx = buildContext();
@@ -107,6 +144,38 @@ describe('extractRowsFromExecutionHistory', () => {
 
 		expect(result.rows).toEqual([{ user_query: 'hello' }, { user_query: 'world' }]);
 		expect(result.scannedExecutions).toBe(2);
+	});
+
+	it('prefers the production parent when eval topology adds an EvaluationTrigger parent', async () => {
+		const getNodeOutput = jest.fn<
+			ReturnType<ExecutionService['getNodeOutput']>,
+			Parameters<ExecutionService['getNodeOutput']>
+		>(async (_id, nodeName) => {
+			if (nodeName === 'Eval Production Adapter') {
+				return await Promise.resolve(
+					nodeOutput('Eval Production Adapter', { user_query: 'production input' }),
+				);
+			}
+			return await Promise.resolve(nodeOutput('Eval Trigger', {}));
+		});
+		const ctx = buildContext({
+			list: jest
+				.fn<ReturnType<ExecutionService['list']>, Parameters<ExecutionService['list']>>()
+				.mockResolvedValueOnce([executionSummary('e1')])
+				.mockResolvedValueOnce([]),
+			getNodeOutput,
+		});
+
+		const result = await extractRowsFromExecutionHistory(ctx, {
+			workflow: buildWorkflowWithEvalAndProductionParents(),
+			workflowId: 'w1',
+			agentNodeName: 'Agent',
+			inputColumns: ['user_query'],
+			expectedToActualPairs: [],
+		});
+
+		expect(result.rows).toEqual([{ user_query: 'production input' }]);
+		expect(getNodeOutput).toHaveBeenCalledWith('e1', 'Eval Production Adapter', { maxItems: 1 });
 	});
 
 	it('skips executions where the projected record is missing a required column', async () => {

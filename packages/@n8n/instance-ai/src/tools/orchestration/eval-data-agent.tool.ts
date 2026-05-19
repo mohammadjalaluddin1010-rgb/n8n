@@ -166,6 +166,7 @@ export function createEvalDataAgentTool(context: OrchestrationContext) {
 					workflow,
 					columns: target.inputColumns,
 					rowCount: GENERATE_ROW_COUNT,
+					targetAgentNodeName: target.targetAgentNodeName,
 					...(historyRows.length > 0 ? { realExamples: historyRows } : {}),
 				});
 				source = 'synthetic';

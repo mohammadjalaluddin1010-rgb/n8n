@@ -1,5 +1,10 @@
 import type { NamedRef } from './detect-agent-named-refs.service';
-import type { MetricProposal } from './metric-catalog';
+import {
+	DEFAULT_ACTUAL_OUTPUT_COLUMN,
+	DEFAULT_EXPECTED_OUTPUT_COLUMN,
+	EXPECTED_TOOLS_COLUMN,
+	type MetricProposal,
+} from './metric-catalog';
 
 export interface FormatEvalSetupTaskInput {
 	workflowId: string;
@@ -95,6 +100,45 @@ function formatMetric(m: MetricProposal): string {
 	return `- ${m.name} (${m.kind}${cannedSuffix}): ${m.description}${promptSuffix}`;
 }
 
+function formatMetricSetupInstructions(input: FormatEvalSetupTaskInput): string {
+	const expectedOutputColumn = input.suggestedOutputColumns[0] ?? DEFAULT_EXPECTED_OUTPUT_COLUMN;
+	const inputColumn = input.suggestedInputColumns[0] ?? 'input';
+	const lines = input.enabledMetrics.map((metric) => {
+		switch (metric.cannedMetricKey) {
+			case 'correctness':
+				return (
+					`- ${metric.name}: set \`metric: "correctness"\`, ` +
+					`\`expectedAnswer: "={{ $('Eval Trigger').item.json.${expectedOutputColumn} }}"\`, ` +
+					'and `actualAnswer: "={{ $json.output }}"`.'
+				);
+			case 'helpfulness':
+				return (
+					`- ${metric.name}: set \`metric: "helpfulness"\`, ` +
+					`\`userQuery: "={{ $('Eval Trigger').item.json.${inputColumn} }}"\`, ` +
+					'and `actualAnswer: "={{ $json.output }}"`.'
+				);
+			case 'tool_use':
+				return (
+					`- ${metric.name}: set \`metric: "toolsUsed"\`, ` +
+					`\`expectedTools: "={{ $('Eval Trigger').item.json.${EXPECTED_TOOLS_COLUMN} }}"\`, ` +
+					'and `intermediateSteps: "={{ $json.intermediateSteps }}"`. ' +
+					'Make sure the AI agent is returning intermediate steps so the toolsUsed metric can inspect tool calls.'
+				);
+			default:
+				return (
+					`- ${metric.name}: use the most appropriate Evaluation node metric for ` +
+					`\`canned=${metric.cannedMetricKey ?? metric.id}\` and wire the required fields from ` +
+					'`Eval Trigger` plus the agent output.'
+				);
+		}
+	});
+
+	return (
+		'Configure one Evaluation setMetrics node per metric. Use the explicit name you assign to the EvaluationTrigger node (name it `"Eval Trigger"` when creating it, then reference exactly that name everywhere — never use the stock default `"When fetching a dataset row"` and never create a separate node for that purpose).\n\n' +
+		lines.join('\n')
+	);
+}
+
 function formatDatasetSection(input: FormatEvalSetupTaskInput): string {
 	if (input.datasetChoice === 'link-existing') {
 		return `Wire the EvaluationTrigger to DataTable id \`${input.existingDataTableId}\`. This table already exists — do not modify its rows or schema.`;
@@ -110,10 +154,15 @@ function formatDatasetSection(input: FormatEvalSetupTaskInput): string {
 	return `Create an empty DataTable named "${tableName}"${input.projectId ? ` in project id \`${input.projectId}\`` : ''} using only the \`create-empty-eval-data-table\` tool. Columns to create as strings:\n${columns}\n\nDo not insert rows, generate rows, or mutate row data. After creating the empty table, wire the EvaluationTrigger and setOutputs dataTableId to the created table id.`;
 }
 
+function formatColumns(columns: string[]): string {
+	return columns.length > 0 ? columns.map((c) => `- ${c}`).join('\n') : '- none';
+}
+
 export function formatEvalSetupTask(input: FormatEvalSetupTaskInput): string {
-	const outputColumns = input.suggestedOutputColumns.map((c) => `- ${c}`).join('\n');
-	const inputColumns = input.suggestedInputColumns.map((c) => `- ${c}`).join('\n');
+	const outputColumns = formatColumns(input.suggestedOutputColumns);
+	const inputColumns = formatColumns(input.suggestedInputColumns);
 	const metrics = input.enabledMetrics.map(formatMetric).join('\n\n');
+	const metricSetupInstructions = formatMetricSetupInstructions(input);
 	const datasetSection = formatDatasetSection(input);
 	const setOutputsDataTableId = input.existingDataTableId ?? '<same as EvaluationTrigger>';
 	const agentNodeName = input.detectedAiNodes[0] ?? '';
@@ -130,17 +179,17 @@ INPUT COLUMNS (the AI agent's parameters MUST reference each of these via \`={{ 
 ${inputColumns}
 ${adapterSection}
 
-GROUND-TRUTH OUTPUT COLUMNS (already in the dataset — these hold the EXPECTED values per row):
+GROUND-TRUTH COLUMNS (already in the dataset — these hold EXPECTED values per row for metrics that need them):
 ${outputColumns}
 
-For setOutputs, write the agent's actual output to NEW columns derived from these ground-truth column names — convention: prefix with \`actual_\` (e.g. ground-truth \`expected_output\` → setOutputs writes to \`actual_output\`; ground-truth \`expected_response\` → setOutputs writes to \`actual_response\`). Never overwrite the ground-truth column itself. The Evaluation node auto-adds the new column on first eval run.
+For setOutputs, write the agent's actual output to NEW column \`${DEFAULT_ACTUAL_OUTPUT_COLUMN}\` with value \`={{ $json.output }}\`. Never overwrite ground-truth columns such as \`${DEFAULT_EXPECTED_OUTPUT_COLUMN}\` or \`${EXPECTED_TOOLS_COLUMN}\`. The Evaluation node auto-adds the new column on first eval run.
 
 The setOutputs node MUST have \`source: 'dataTable'\` and \`dataTableId: { mode: 'id', value: '${setOutputsDataTableId}' }\` set explicitly (the node default for older typeVersions is googleSheets — that's a silent failure mode). Use \`typeVersion: 4.8\` for the Evaluation node.
 
 METRICS TO CONFIGURE (on setMetrics):
 ${metrics}
 
-For each metric, set \`expectedAnswer\` to an expression pulling from the EvaluationTrigger row (e.g. \`={{ $('Eval Trigger').item.json.expected_output }}\`) and \`actualAnswer\` to an expression pulling from the agent's output (e.g. \`={{ $json.output }}\`). Use the explicit name you assign to the EvaluationTrigger node (name it \`"Eval Trigger"\` when creating it, then reference exactly that name everywhere — never use the stock default \`"When fetching a dataset row"\` and never create a separate node for that purpose).
+${metricSetupInstructions}
 
 For \`correctness\` and \`helpfulness\` metrics: also wire an \`ai_languageModel\` connection from the workflow's existing LLM model node (the one already feeding the AI agent) to each setMetrics node that uses an AI-judged metric. The LLM is reused — same node, additional outgoing \`ai_languageModel\` connection. Without this, AI-judged metrics fail silently. \`stringSimilarity\`/\`categorization\`/\`toolsUsed\` don't need this.
 
