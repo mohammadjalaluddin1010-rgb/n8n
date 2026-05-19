@@ -224,4 +224,29 @@ describe('DynamicCredentialsProxy', () => {
 			expect(proxy.getSystemResolverId()).toBeUndefined();
 		});
 	});
+
+	describe('getEffectiveResolverId', () => {
+		it('returns the workflow override when set, ignoring the system resolver', () => {
+			proxy.setSystemResolverId('system-id');
+			const settings: IWorkflowSettings = { credentialResolverId: 'override-id' };
+
+			expect(proxy.getEffectiveResolverId(settings)).toBe('override-id');
+		});
+
+		it('falls back to the system resolver id when no override is set', () => {
+			proxy.setSystemResolverId('system-id');
+
+			expect(proxy.getEffectiveResolverId({})).toBe('system-id');
+		});
+
+		it('returns undefined when neither the workflow nor the proxy provides an id', () => {
+			expect(proxy.getEffectiveResolverId(undefined)).toBeUndefined();
+		});
+
+		it('handles undefined settings without throwing', () => {
+			proxy.setSystemResolverId('system-id');
+
+			expect(proxy.getEffectiveResolverId(undefined)).toBe('system-id');
+		});
+	});
 });

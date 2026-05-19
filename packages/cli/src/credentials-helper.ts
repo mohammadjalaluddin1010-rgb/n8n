@@ -39,7 +39,6 @@ import {
 
 import { RESPONSE_ERROR_MESSAGES } from './constants';
 import { DynamicCredentialsProxy } from './credentials/dynamic-credentials-proxy';
-import { getEffectiveResolverId } from './credentials/effective-resolver-id';
 import { CredentialNotFoundError } from './errors/credential-not-found.error';
 
 import { CredentialTypes } from '@/credential-types';
@@ -592,7 +591,7 @@ export class CredentialsHelper extends ICredentialsHelper {
 
 		const resolverId =
 			credentialsEntity.resolverId ??
-			getEffectiveResolverId(additionalData.workflowSettings, this.dynamicCredentialsProxy);
+			this.dynamicCredentialsProxy.getEffectiveResolverId(additionalData.workflowSettings);
 
 		if (
 			credentialsEntity.isResolvable &&

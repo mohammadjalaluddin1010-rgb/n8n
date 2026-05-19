@@ -18,7 +18,6 @@ import type {
 	IDynamicCredentialStorageProvider,
 } from '@/credentials/dynamic-credential-storage.interface';
 import { DynamicCredentialsProxy } from '@/credentials/dynamic-credentials-proxy';
-import { getEffectiveResolverId } from '@/credentials/effective-resolver-id';
 import { LoadNodesAndCredentials } from '@/load-nodes-and-credentials';
 
 @Service()
@@ -49,7 +48,7 @@ export class DynamicCredentialStorageService implements IDynamicCredentialStorag
 			// (explicit workflow override, or the system resolver once registered).
 			const resolverId =
 				credentialStoreMetadata.resolverId ??
-				getEffectiveResolverId(workflowSettings, this.dynamicCredentialsProxy);
+				this.dynamicCredentialsProxy.getEffectiveResolverId(workflowSettings);
 
 			// Not resolvable - return static credentials
 			if (!resolverId) {

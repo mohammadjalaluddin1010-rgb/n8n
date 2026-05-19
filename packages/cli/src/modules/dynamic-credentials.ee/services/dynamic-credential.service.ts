@@ -11,7 +11,6 @@ import type {
 import { jsonParse, toCredentialContext } from 'n8n-workflow';
 
 import { DynamicCredentialsProxy } from '@/credentials/dynamic-credentials-proxy';
-import { getEffectiveResolverId } from '@/credentials/effective-resolver-id';
 import { LoadNodesAndCredentials } from '@/load-nodes-and-credentials';
 import { StaticAuthService } from '@/services/static-auth-service';
 
@@ -68,7 +67,7 @@ export class DynamicCredentialService implements ICredentialResolutionProvider {
 		// (explicit workflow override, or the system resolver once registered).
 		const resolverId =
 			credentialsResolveMetadata.resolverId ??
-			getEffectiveResolverId(workflowSettings, this.dynamicCredentialsProxy);
+			this.dynamicCredentialsProxy.getEffectiveResolverId(workflowSettings);
 
 		// Not resolvable - return static credentials
 		if (!credentialsResolveMetadata.isResolvable) {

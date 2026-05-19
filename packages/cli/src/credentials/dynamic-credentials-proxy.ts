@@ -46,6 +46,15 @@ export class DynamicCredentialsProxy
 		return this.systemResolverId;
 	}
 
+	/**
+	 * Returns the resolver id that should be used for a workflow: the explicit
+	 * `settings.credentialResolverId` override if present, otherwise the system
+	 * resolver id (undefined until the dynamic-credentials module registers it).
+	 */
+	getEffectiveResolverId(settings: IWorkflowSettings | undefined): string | undefined {
+		return settings?.credentialResolverId ?? this.systemResolverId;
+	}
+
 	async resolveIfNeeded(
 		credentialsResolveMetadata: CredentialResolveMetadata,
 		staticData: ICredentialDataDecryptedObject,

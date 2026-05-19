@@ -104,6 +104,9 @@ describe('DynamicCredentialStorageService', () => {
 
 		mockDynamicCredentialsProxy = {
 			getSystemResolverId: jest.fn().mockReturnValue(undefined),
+			// Default to the real semantics with no system resolver registered:
+			// pass through the workflow override if any, otherwise undefined.
+			getEffectiveResolverId: jest.fn((settings) => settings?.credentialResolverId),
 		} as unknown as jest.Mocked<DynamicCredentialsProxy>;
 
 		service = new DynamicCredentialStorageService(
@@ -295,7 +298,7 @@ describe('DynamicCredentialStorageService', () => {
 				const resolverEntity = createMockResolverEntity({ id: 'system-resolver' });
 				const mockResolver = createMockResolver();
 
-				mockDynamicCredentialsProxy.getSystemResolverId.mockReturnValue('system-resolver');
+				mockDynamicCredentialsProxy.getEffectiveResolverId.mockReturnValue('system-resolver');
 				mockResolverRepository.findOneBy.mockResolvedValue(resolverEntity);
 				mockResolverRegistry.getResolverByTypename.mockReturnValue(mockResolver);
 				mockCipher.decryptV2.mockResolvedValue(JSON.stringify({}));

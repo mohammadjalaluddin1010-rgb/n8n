@@ -5,7 +5,6 @@ import { Cipher } from 'n8n-core';
 import { ICredentialContext, jsonParse } from 'n8n-workflow';
 
 import { DynamicCredentialsProxy } from '@/credentials/dynamic-credentials-proxy';
-import { getEffectiveResolverId } from '@/credentials/effective-resolver-id';
 
 import { DynamicCredentialResolverRegistry } from './credential-resolver-registry.service';
 import { DynamicCredentialResolverRepository } from '../database/repositories/credential-resolver.repository';
@@ -89,7 +88,7 @@ export class CredentialResolverWorkflowService {
 			throw new Error('Workflow not found');
 		}
 
-		const resolverId = getEffectiveResolverId(workflow.settings, this.dynamicCredentialsProxy);
+		const resolverId = this.dynamicCredentialsProxy.getEffectiveResolverId(workflow.settings);
 
 		let workflowResolverInstance: ICredentialResolver | null = null;
 		let workflowResolverConfig: Record<string, unknown> | null = null;

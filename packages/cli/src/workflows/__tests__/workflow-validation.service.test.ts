@@ -16,7 +16,11 @@ describe('WorkflowValidationService', () => {
 		mockWorkflowRepository = mock<WorkflowRepository>();
 		mockCredentialsRepository = mock<CredentialsRepository>();
 		mockDynamicCredentialsProxy = mock<DynamicCredentialsProxy>();
-		mockDynamicCredentialsProxy.getSystemResolverId.mockReturnValue(undefined);
+		// Default to the real semantics with no system resolver registered:
+		// pass through the workflow override if any, otherwise undefined.
+		mockDynamicCredentialsProxy.getEffectiveResolverId.mockImplementation(
+			(settings) => settings?.credentialResolverId,
+		);
 		service = new WorkflowValidationService(
 			mockWorkflowRepository,
 			mockCredentialsRepository,
@@ -735,7 +739,7 @@ describe('WorkflowValidationService', () => {
 				return {} as INodeType;
 			}) as any);
 
-			mockDynamicCredentialsProxy.getSystemResolverId.mockReturnValue('system-resolver');
+			mockDynamicCredentialsProxy.getEffectiveResolverId.mockReturnValue('system-resolver');
 
 			const result = await service.validateDynamicCredentials(nodes, mockNodeTypes);
 

@@ -17,7 +17,6 @@ import type { INode, INodes, IConnections, INodeType, IWorkflowSettings } from '
 
 import { STARTING_NODES } from '@/constants';
 import { DynamicCredentialsProxy } from '@/credentials/dynamic-credentials-proxy';
-import { getEffectiveResolverId } from '@/credentials/effective-resolver-id';
 import type { NodeTypes } from '@/node-types';
 
 export interface WorkflowValidationResult {
@@ -232,10 +231,8 @@ export class WorkflowValidationService {
 
 		// A credential is covered if it has its own resolver OR the workflow has a defined resolver
 		// (workflow override or system fallback once the dynamic-credentials module registers it).
-		const workflowResolverId = getEffectiveResolverId(
-			workflowSettings,
-			this.dynamicCredentialsProxy,
-		);
+		const workflowResolverId =
+			this.dynamicCredentialsProxy.getEffectiveResolverId(workflowSettings);
 		if (!workflowResolverId) {
 			const credentialsWithoutResolver = resolvableCredentials.filter((c) => !c.resolverId);
 			if (credentialsWithoutResolver.length > 0) {

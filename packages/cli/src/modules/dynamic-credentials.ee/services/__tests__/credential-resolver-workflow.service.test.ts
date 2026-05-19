@@ -117,6 +117,9 @@ describe('CredentialResolverWorkflowService', () => {
 
 		mockDynamicCredentialsProxy = {
 			getSystemResolverId: jest.fn().mockReturnValue(undefined),
+			// Default to the real semantics with no system resolver registered:
+			// pass through the workflow override if any, otherwise undefined.
+			getEffectiveResolverId: jest.fn((settings) => settings?.credentialResolverId),
 		} as unknown as jest.Mocked<DynamicCredentialsProxy>;
 
 		service = new CredentialResolverWorkflowService(
