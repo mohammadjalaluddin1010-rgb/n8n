@@ -48,6 +48,44 @@ describe('createEmptyEvalDataTable', () => {
 		expect(result).toEqual({ id: 'dt-1', name: 'Wf — eval samples' });
 	});
 
+	it('normalizes column names to the DataTable schema constraints', async () => {
+		const create = jest
+			.fn<
+				ReturnType<InstanceAiContext['dataTableService']['create']>,
+				Parameters<InstanceAiContext['dataTableService']['create']>
+			>()
+			.mockResolvedValue(dataTableSummary('dt-1', 'Wf — eval samples'));
+		const ctx = createContext({
+			create,
+			insertRows: jest.fn<
+				ReturnType<InstanceAiContext['dataTableService']['insertRows']>,
+				Parameters<InstanceAiContext['dataTableService']['insertRows']>
+			>(),
+		});
+
+		await createEmptyEvalDataTable(ctx, {
+			workflowName: 'Wf',
+			columns: ['user-input', '123_id', '  user query!  ', 'a'.repeat(70), 'user input'],
+		});
+
+		const expectedNames = [
+			'user_input',
+			'column_123_id',
+			'user_query',
+			'a'.repeat(63),
+			'user_input_2',
+		];
+		expect(create).toHaveBeenCalledWith(
+			'Wf — eval samples',
+			expectedNames.map((name) => ({ name, type: 'string' })),
+			undefined,
+		);
+		for (const name of expectedNames) {
+			expect(name).toMatch(/^[a-zA-Z][a-zA-Z0-9_]*$/);
+			expect(name.length).toBeLessThanOrEqual(63);
+		}
+	});
+
 	it('retries with a nanoid suffix on name collision', async () => {
 		const create = jest
 			.fn<

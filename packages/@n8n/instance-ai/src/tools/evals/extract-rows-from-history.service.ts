@@ -126,20 +126,14 @@ export async function extractRowsFromExecutionHistory(
 		return { rows: [], scannedExecutions: 0 };
 	}
 
-	const summaries = [
-		...(await ctx.executionService.list({
-			workflowId: input.workflowId,
-			status: 'success',
-			limit: SCAN_LIMIT,
-		})),
-		...(await ctx.executionService.list({
-			workflowId: input.workflowId,
-			status: 'error',
-			limit: SCAN_LIMIT,
-		})),
-	];
+	const summaries = await ctx.executionService.list({
+		workflowId: input.workflowId,
+		status: 'success',
+		limit: SCAN_LIMIT,
+	});
 
 	const rows: Array<Record<string, string>> = [];
+	const seenRows = new Set<string>();
 	let scannedExecutions = 0;
 
 	for (const summary of summaries) {
@@ -189,7 +183,12 @@ export async function extractRowsFromExecutionHistory(
 		}
 
 		if (scannedExecution) scannedExecutions++;
-		if (row) rows.push(row);
+		if (row) {
+			const key = JSON.stringify(row);
+			if (seenRows.has(key)) continue;
+			seenRows.add(key);
+			rows.push(row);
+		}
 	}
 
 	return { rows, scannedExecutions };
