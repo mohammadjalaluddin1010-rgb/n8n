@@ -17,6 +17,8 @@ import type {
 	CredentialStoreMetadata,
 	IDynamicCredentialStorageProvider,
 } from '@/credentials/dynamic-credential-storage.interface';
+import { DynamicCredentialsProxy } from '@/credentials/dynamic-credentials-proxy';
+import { getEffectiveResolverId } from '@/credentials/effective-resolver-id';
 import { LoadNodesAndCredentials } from '@/load-nodes-and-credentials';
 
 @Service()
@@ -27,6 +29,7 @@ export class DynamicCredentialStorageService implements IDynamicCredentialStorag
 		private readonly loadNodesAndCredentials: LoadNodesAndCredentials,
 		private readonly cipher: Cipher,
 		private readonly logger: Logger,
+		private readonly dynamicCredentialsProxy: DynamicCredentialsProxy,
 	) {}
 
 	async storeIfNeeded(
@@ -43,8 +46,10 @@ export class DynamicCredentialStorageService implements IDynamicCredentialStorag
 			}
 
 			// Determine which resolver ID to use: credential's own resolver or workflow's fallback
+			// (explicit workflow override, or the system resolver once registered).
 			const resolverId =
-				credentialStoreMetadata.resolverId ?? workflowSettings?.credentialResolverId;
+				credentialStoreMetadata.resolverId ??
+				getEffectiveResolverId(workflowSettings, this.dynamicCredentialsProxy);
 
 			// Not resolvable - return static credentials
 			if (!resolverId) {

@@ -26,6 +26,7 @@ export class DynamicCredentialsProxy
 {
 	private storageProvider: IDynamicCredentialStorageProvider;
 	private resolvingProvider: ICredentialResolutionProvider;
+	private systemResolverId: string | undefined;
 
 	constructor(private readonly logger: Logger) {}
 
@@ -35,6 +36,14 @@ export class DynamicCredentialsProxy
 
 	setResolverProvider(provider: ICredentialResolutionProvider) {
 		this.resolvingProvider = provider;
+	}
+
+	setSystemResolverId(id: string | undefined) {
+		this.systemResolverId = id;
+	}
+
+	getSystemResolverId(): string | undefined {
+		return this.systemResolverId;
 	}
 
 	async resolveIfNeeded(

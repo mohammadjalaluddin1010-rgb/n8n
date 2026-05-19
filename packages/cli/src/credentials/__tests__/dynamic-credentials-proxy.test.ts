@@ -207,4 +207,21 @@ describe('DynamicCredentialsProxy', () => {
 			expect(() => proxy.setStorageProvider(mockStorageProvider)).not.toThrow();
 		});
 	});
+
+	describe('systemResolverId', () => {
+		it('returns undefined when not set', () => {
+			expect(proxy.getSystemResolverId()).toBeUndefined();
+		});
+
+		it('returns the value set via setSystemResolverId', () => {
+			proxy.setSystemResolverId('system-resolver-1');
+			expect(proxy.getSystemResolverId()).toBe('system-resolver-1');
+		});
+
+		it('clears the value when set to undefined', () => {
+			proxy.setSystemResolverId('system-resolver-1');
+			proxy.setSystemResolverId(undefined);
+			expect(proxy.getSystemResolverId()).toBeUndefined();
+		});
+	});
 });
