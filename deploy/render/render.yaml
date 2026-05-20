@@ -1,0 +1,55 @@
+# ──────────────────────────────────────────────────────────────
+# render.yaml — Render Blueprint (Infrastructure as Code)
+# https://render.com/docs/blueprint-spec
+#
+# Deploy n8n using Docker on Render's free tier, backed by an
+# external Supabase PostgreSQL database.
+# ──────────────────────────────────────────────────────────────
+
+services:
+  - type: web
+    name: n8n-automation-server
+    plan: free
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+
+    # ── Health check ────────────────────────────────────────────
+    # Render pings this path to confirm the service is healthy.
+    healthCheckPath: /healthz
+
+    # ── Environment Variables ───────────────────────────────────
+    envVars:
+      # --- Hardcoded / non-sensitive values ---
+      # These are committed to the repo and synced automatically.
+
+      - key: DB_TYPE
+        value: postgresdb
+
+      - key: DB_POSTGRESDB_PORT
+        value: 6543           # Supabase Transaction Mode (PgBouncer) pooler port
+
+      - key: DB_POSTGRESDB_DATABASE
+        value: postgres
+
+      - key: N8N_PORT
+        value: 10000          # Must match the port exposed in the Dockerfile
+
+      # --- Dynamic / sensitive values ---
+      # sync: false tells Render NOT to manage these automatically.
+      # You will be prompted to paste their values in the Render UI
+      # during the first Blueprint deployment (and on every manual sync).
+
+      - key: DB_POSTGRESDB_HOST
+        sync: false           # e.g. db.<project-ref>.supabase.co
+
+      - key: DB_POSTGRESDB_USER
+        sync: false           # e.g. postgres.xxxxxxxxxxxxxxxx
+
+      - key: DB_POSTGRESDB_PASSWORD
+        sync: false           # Your Supabase DB password
+
+      - key: N8N_ENCRYPTION_KEY
+        sync: false           # Generate with: openssl rand -hex 32
+
+      - key: WEBHOOK_URL
+        sync: false           # Your Render service URL, e.g. https://n8n-automation-server.onrender.com
